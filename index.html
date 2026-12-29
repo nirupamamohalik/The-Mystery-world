@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171a3a">
+  <title>Mystery World</title>
+  <style>
+    :root {
+      --night: #171a3a;
+      --panel: #242951;
+      --panel2: #303765;
+      --gold: #ffd36a;
+      --mint: #8ce6c2;
+      --white: #f7f7ff;
+      --muted: #c5c9e6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--white);
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      background: radial-gradient(circle at 15% 10%, #39417d 0, transparent 32%),
+                  radial-gradient(circle at 85% 80%, #4a326e 0, transparent 30%), var(--night);
+    }
+    .wrap { width: min(920px, 100%); margin: auto; padding: 22px 16px 40px; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    .logo { font-size:1.05rem; font-weight:800; letter-spacing:.4px; }
+    .coins { background:#3a315d; border:1px solid #66558b; padding:8px 12px; border-radius:99px; color:var(--gold); font-weight:700; }
+    .hero { text-align:center; padding:36px 12px 24px; }
+    .spark { font-size:2.5rem; }
+    h1 { font-size:clamp(2.2rem, 8vw, 4rem); margin:8px 0; line-height:1.05; color:var(--gold); text-shadow:0 4px 0 #654c71; }
+    .subtitle { color:var(--muted); margin:0 auto; max-width:560px; line-height:1.5; }
+    .panel { background:rgba(36,41,81,.92); border:1px solid #4c548e; border-radius:22px; padding:20px; box-shadow:0 14px 35px #090b2440; }
+    .section-title { margin:0 0 14px; font-size:1.25rem; }
+    .worlds { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+    .world { background:var(--panel2); border:1px solid #58619a; border-radius:16px; padding:16px; min-height:145px; display:flex; flex-direction:column; gap:8px; }
+    .world .emoji { font-size:2rem; }
+    .world h3 { margin:0; font-size:1.08rem; }
+    .world p { margin:0; color:var(--muted); font-size:.9rem; line-height:1.4; }
+    button { border:0; border-radius:12px; padding:11px 15px; font:inherit; font-weight:750; cursor:pointer; }
+    button:focus-visible { outline:3px solid white; outline-offset:3px; }
+    .primary { background:var(--gold); color:#28213b; margin-top:auto; }
+    .secondary { background:#4a5288; color:white; }
+    .world button { align-self:flex-start; }
+    .hidden { display:none !important; }
+    .quiz-top { display:flex; justify-content:space-between; gap:10px; color:var(--muted); font-size:.9rem; }
+    .question { font-size:clamp(1.3rem,5vw,2rem); margin:22px 0; font-weight:800; }
+    .answers { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .answers button { background:#3b447a; color:white; border:1px solid #6570ae; }
+    .answers button:disabled { opacity:.7; cursor:default; }
+    .feedback { min-height:28px; margin:16px 0 8px; font-weight:700; color:var(--mint); }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+    .small { color:var(--muted); font-size:.85rem; margin-top:18px; text-align:center; }
+    .progress { height:9px; background:#171b40; border-radius:99px; overflow:hidden; margin:12px 0 18px; }
+    .bar { height:100%; width:0; background:var(--mint); transition:width .25s; }
+    @media(max-width:420px) { .answers { grid-template-columns:1fr; } .panel { padding:16px; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="logo">🗝️ MYSTERY WORLD</div>
+      <div class="coins">🪙 <span id="coinCount">0</span> hint coins</div>
+    </header>
+
+    <section id="home">
+      <div class="hero">
+        <div class="spark">✨ 🌙 ✨</div>
+        <h1>Mystery World</h1>
+        <p class="subtitle">A curious adventure where every question opens a new door. Learn, solve and explore!</p>
+      </div>
+      <div class="panel">
+        <h2 class="section-title">Choose your world</h2>
+        <div class="worlds">
+          <article class="world">
+            <div class="emoji">🔢</div><h3>Maths World</h3>
+            <p>Solve number puzzles and unlock your first key.</p>
+            <button class="primary" onclick="startMaths()">Enter world</button>
+          </article>
+          <article class="world">
+            <div class="emoji">📖</div><h3>English World</h3>
+            <p>Words, vocabulary and language challenges.</p>
+            <button class="secondary" onclick="comingSoon('English World')">Coming soon</button>
+          </article>
+          <article class="world">
+            <div class="emoji">💻</div><h3>Computer World</h3>
+            <p>Discover computers and digital knowledge.</p>
+            <button class="secondary" onclick="comingSoon('Computer World')">Coming soon</button>
+          </article>
+        </div>
+      </div>
+      <p class="small">Prototype 1 • More worlds and levels can be added as we build.</p>
+    </section>
+
+    <section id="game" class="panel hidden" aria-live="polite">
+      <div class="quiz-top"><span id="levelLabel">Maths World · Level 1</span><span id="scoreLabel">Keys: 0 / 3</span></div>
+      <div class="progress"><div class="bar" id="progressBar"></div></div>
+      <div class="question" id="questionText"></div>
+      <div class="answers" id="answerButtons"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="actions">
+        <button class="secondary" onclick="useHint()">💡 Use a hint (1 coin)</button>
+        <button class="secondary" onclick="goHome()">← Worlds</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const questions = [
+      { q: "What is 8 × 7?", a: ["54", "56", "64", "48"], correct: 1, hint: "Think of 8 groups of 7." },
+      { q: "What is 125 + 75?", a: ["190", "200", "210", "175"], correct: 1, hint: "125 + 75 makes two hundred." },
+      { q: "Which number is a prime number?", a: ["9", "15", "17", "21"], correct: 2, hint: "A prime number has exactly two factors." }
+    ];
+    let current = 0, keys = 0, coins = 3, answered = false;
+    const $ = id => document.getElementById(id);
+    function updateCoins() { $("coinCount").textContent = coins; }
+    function startMaths() {
+      current = 0; keys = 0; answered = false;
+      $("home").classList.add("hidden"); $("game").classList.remove("hidden");
+      showQuestion();
+    }
+    function showQuestion() {
+      answered = false;
+      const item = questions[current];
+      $("levelLabel").textContent = `Maths World · Level ${current + 1}`;
+      $("scoreLabel").textContent = `Keys: ${keys} / ${questions.length}`;
+      $("progressBar").style.width = `${(current / questions.length) * 100}%`;
+      $("questionText").textContent = item.q;
+      $("feedback").textContent = "";
+      $("answerButtons").innerHTML = "";
+      item.a.forEach((answer, index) => {
+        const btn = document.createElement("button");
+        btn.textContent = answer;
+        btn.addEventListener("click", () => checkAnswer(index, btn));
+        $("answerButtons").appendChild(btn);
+      });
+    }
+    function checkAnswer(index, clicked) {
+      if (answered) return;
+      answered = true;
+      const correct = index === questions[current].correct;
+      [...$("answerButtons").children].forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === questions[current].correct) btn.style.background = "#236b5a";
+      });
+      if (correct) {
+        keys++;
+        coins++;
+        $("feedback").textContent = "Correct! You found a key and earned 1 hint coin. ✨";
+      } else {
+        $("feedback").textContent = "Good try! The correct answer is " + questions[current].a[questions[current].correct] + ".";
+      }
+      updateCoins();
+      $("scoreLabel").textContent = `Keys: ${keys} / ${questions.length}`;
+      $("progressBar").style.width = `${((current + 1) / questions.length) * 100}%`;
+      const next = document.createElement("button");
+      next.className = "primary";
+      next.textContent = current === questions.length - 1 ? "Finish level" : "Next question";
+      next.onclick = nextQuestion;
+      $("answerButtons").appendChild(next);
+    }
+    function nextQuestion() {
+      current++;
+      if (current >= questions.length) {
+        $("questionText").textContent = keys === questions.length ? "🌟 Amazing! You unlocked the Maths World key!" : "🌟 Level complete! Keep practising to collect every key.";
+        $("answerButtons").innerHTML = "";
+        $("feedback").textContent = `You collected ${keys} out of ${questions.length} keys.`;
+        $("scoreLabel").textContent = `Keys: ${keys} / ${questions.length}`;
+        $("progressBar").style.width = "100%";
+        const again = document.createElement("button");
+        again.className = "primary"; again.textContent = "Play level again"; again.onclick = startMaths;
+        $("answerButtons").appendChild(again);
+      } else showQuestion();
+    }
+    function useHint() {
+      if (answered) { $("feedback").textContent = "Answer this question first to use another hint."; return; }
+      if (coins < 1) { $("feedback").textContent = "No hint coins left. Answer questions correctly to earn more."; return; }
+      coins--; updateCoins();
+      $("feedback").textContent = "Hint: " + questions[current].hint;
+    }
+    function goHome() { $("game").classList.add("hidden"); $("home").classList.remove("hidden"); }
+    function comingSoon(name) { alert(name + " is part of our next update. Let's build it step by step!"); }
+    updateCoins();
+  </script>
+</body>
+</html>
